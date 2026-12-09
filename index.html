@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Apna Video Banao — AI Video Editor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">▶</span>
+          <div>
+            <span class="brand-name">AI Video Studio</span>
+            <span class="privacy-note">🔒 Private session • Files safe rehte hain</span>
+          </div>
+        </div>
+
+        <div class="header-badges">
+          <span class="mode-pill is-demo" id="connectionBadge" role="status">
+            Demo mode—abhi asli video generate nahi hota
+          </span>
+          <button type="button" class="btn btn-secondary btn-xs" id="btnOpenBackendModal" aria-haspopup="dialog">
+            Backend API
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Stage Stepper: Upload -> Edit -> Generate -> Preview -> Download -->
+      <nav class="stepper" aria-label="Video workflow steps">
+        <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <ol class="step-tabs">
+          <li><button type="button" class="step-tab is-active" data-step-target="1" aria-current="step">1. Upload</button></li>
+          <li><button type="button" class="step-tab" data-step-target="2">2. Edit</button></li>
+          <li><button type="button" class="step-tab" data-step-target="3">3. Generate</button></li>
+          <li><button type="button" class="step-tab" data-step-target="4">4. Preview</button></li>
+          <li><button type="button" class="step-tab" data-step-target="5">5. Download</button></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <!-- STEP 1: UPLOAD -->
+      <section class="step-screen is-active" data-step="1" aria-labelledby="upload-heading">
+        <div class="hero-banner card">
+          <div>
+            <h1 id="upload-heading" class="hero-title">Apna video banao</h1>
+            <p class="hero-subtitle">
+              Reference video ke style se inspired naya video banayein ya <strong>Auto montage</strong> use karein. Reference ke exact clips, logo, watermark ya music copy nahi hote.
+            </p>
+          </div>
+          <div class="hero-flow-pills" aria-hidden="true">
+            <span>Upload</span> → <span>Edit</span> → <span>Generate</span> → <span>Preview</span> → <span>Download</span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- 1A: Reference Video Upload -->
+          <article class="card upload-panel" aria-labelledby="ref-panel-title">
+            <div class="panel-head">
+              <h2 id="ref-panel-title" class="panel-title">1. Reference video upload karein</h2>
+              <span class="limit-tag">MP4, MOV, WebM • Max 100 MB</span>
+            </div>
+            <p class="panel-desc">
+              AI isse sirf scene pacing, transitions, camera movement, text placement aur music mood samajhta hai.
+            </p>
+
+            <input type="file" id="referenceInput" accept="video/mp4,video/quicktime,video/webm,video/*" class="sr-only">
+            <label for="referenceInput" class="upload-dropzone">
+              <span class="upload-icon" aria-hidden="true">🎬</span>
+              <span class="upload-cta">Reference video chunein</span>
+              <span class="upload-hint">Supported: MP4, MOV, WebM (Max 100 MB)</span>
+            </label>
+
+            <div class="inline-actions">
+              <button type="button" class="btn-link" id="btnUseSampleRef">Sample reference try karein</button>
+            </div>
+
+            <!-- Upload Progress & Cancel -->
+            <div class="upload-progress-box" id="refUploadBox" hidden>
+              <div class="progress-row">
+                <span id="refUploadText">Uploading reference... 0%</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnCancelRefUpload">Cancel</button>
+              </div>
+              <div class="mini-track"><div class="mini-fill" id="refUploadFill"></div></div>
+            </div>
+
+            <!-- Error Box -->
+            <div class="error-banner" id="refErrorBox" role="alert" hidden></div>
+
+            <!-- Selected Reference Preview -->
+            <div class="ref-preview-wrap" id="refPreviewCard" hidden>
+              <div class="file-meta-row">
+                <div class="file-info">
+                  <span class="file-tag">Reference Selected</span>
+                  <p class="file-name" id="refFileName">—</p>
+                  <p class="file-sub" id="refFileMeta">—</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnRemoveRef">Remove</button>
+              </div>
+
+              <div class="video-frame">
+                <video id="refVideoPreview" controls playsinline preload="metadata"></video>
+                <div class="sample-ref-visual" id="refSampleVisual" hidden>
+                  <span class="sample-badge">Sample Reference</span>
+                  <p>Fast-cut Travel Reel Style (15s)</p>
+                  <small>Mood: Upbeat • Cuts: Beat-synced • Camera: Zoom &amp; Pan</small>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 1B: User Media Upload + Reorder + Remove -->
+          <article class="card upload-panel" aria-labelledby="media-panel-title">
+            <div class="panel-head">
+              <h2 id="media-panel-title" class="panel-title">2. Apni photos aur clips upload karein</h2>
+              <span class="limit-tag">JPG, PNG, WebP, MP4 • Max 50 MB / file</span>
+            </div>
+            <p class="panel-desc">
+              Multiple files select karein, ↑ ↓ buttons se order badlein, ya unwanted files remove karein.
+            </p>
+
+            <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,image/*,video/*" multiple class="sr-only">
+            <label for="mediaInput" class="upload-dropzone">
+              <span class="upload-icon" aria-hidden="true">🖼️</span>
+              <span class="upload-cta">Photos aur video clips chunein</span>
+              <span class="upload-hint">Max 20 files • Har file 50 MB tak</span>
+            </label>
+
+            <div class="inline-actions space-between">
+              <span class="count-pill" id="mediaCountPill">0 files</span>
+              <button type="button" class="btn-link" id="btnAddSampleMedia">Sample clips add karein</button>
+            </div>
+
+            <!-- Media Upload Progress & Cancel -->
+            <div class="upload-progress-box" id="mediaUploadBox" hidden>
+              <div class="progress-row">
+                <span id="mediaUploadText">Processing files... 0%</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnCancelMediaUpload">Cancel</button>
+              </div>
+              <div class="mini-track"><div class="mini-fill" id="mediaUploadFill"></div></div>
+            </div>
+
+            <!-- Media Error Box -->
+            <div class="error-banner" id="mediaErrorBox" role="alert" hidden></div>
+
+            <!-- Empty State -->
+            <div class="empty-box" id="mediaEmptyState">
+              Abhi koi photo ya video clip upload nahi ki gayi hai.
+            </div>
+
+            <!-- Ordered Media List -->
+            <ul class="media-order-list" id="mediaList" aria-live="polite"></ul>
+          </article>
+        </div>
+
+        <div class="step-actions">
+          <span class="action-hint" id="uploadNextHint">Kam se kam 1 photo/clip add karein ya sample try karein.</span>
+          <button type="button" class="btn btn-primary" data-nav="next">
+            Aage: Edit settings →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: EDIT & TECHNIQUE -->
+      <section class="step-screen" data-step="2" aria-labelledby="edit-heading" hidden>
+        <div class="screen-head">
+          <h2 id="edit-heading" class="screen-title">Edit aur AI technique chunein</h2>
+          <p class="screen-desc">
+            Format, duration, transitions, subtitles aur editing style customize karein.
+          </p>
+        </div>
+
+        <!-- Editing Technique Selector -->
+        <fieldset class="card setting-group">
+          <legend class="setting-label">AI Editing Technique</legend>
+          <div class="technique-grid">
+            <label class="option-card">
+              <input type="radio" name="technique" value="reference" checked>
+              <span class="option-body option-body-left">
+                <strong>Reference-Inspired AI</strong>
+                <small>Reference video ke scenes order, duration, camera movement, text placement aur music mood se naya edit (bina copy kiye).</small>
+              </span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="technique" value="montage">
+              <span class="option-body option-body-left">
+                <strong>Auto Montage ✨</strong>
+                <small>AI clips ko scene ke hisaab se arrange karta hai, beat ke saath cuts lagata hai aur editable captions suggest karta hai.</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Auto Montage Editable Suggestions Panel -->
+        <div class="card montage-panel" id="montagePanel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Auto Montage Suggestions (Editable)</h3>
+              <p class="panel-desc">Final video se pehle scene order, beat cut duration, camera move aur caption edit karein.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAutoArrange">
+              ✨ Re-suggest scenes &amp; captions
+            </button>
+          </div>
+          <ul class="montage-list" id="montageList"></ul>
+        </div>
+
+        <!-- Reference Style Blueprint (when Reference mode active) -->
+        <div class="card ref-blueprint-panel" id="refBlueprintPanel">
+          <div class="panel-head">
+            <h3 class="panel-title">Reference Style Insights (Non-copying)</h3>
+            <span class="prototype-pill">Style Only</span>
+          </div>
+          <div class="blueprint-grid" id="refBlueprintSummary"></div>
+        </div>
+
+        <form id="settingsForm" class="settings-grid" novalidate>
+          <!-- Format: 9:16, 16:9, 1:1 -->
+          <fieldset class="card setting-group">
+            <legend class="setting-label">Video format</legend>
+            <div class="format-grid three-cols">
+              <label class="option-card">
+                <input type="radio" name="format" value="9:16" checked>
+                <span class="option-body">
+                  <span class="aspect-icon aspect-9-16" aria-hidden="true"></span>
+                  <strong>9:16</strong>
+                  <small>Reels / Shorts</small>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="format" value="16:9">
+                <span class="option-body">
+                  <span class="aspect-icon aspect-16-9" aria-hidden="true"></span>
+                  <strong>16:9</strong>
+                  <small>YouTube</small>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="format" value="1:1">
+                <span class="option-body">
+                  <span class="aspect-icon aspect-1-1" aria-hidden="true"></span>
+                  <strong>1:1</strong>
+                  <small>Square Post</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Duration -->
+          <div class="card setting-group">
+            <div class="setting-row-between">
+              <label for="durationRange" class="setting-label">Duration</label>
+              <span class="value-badge" id="durationBadge">15 sec</span>
+            </div>
+            <input type="range" id="durationRange" min="10" max="60" step="5" value="15" class="range-input">
+            <div class="chip-row" role="group" aria-label="Duration presets">
+              <button type="button" class="chip is-selected" data-duration="15">15s</button>
+              <button type="button" class="chip" data-duration="30">30s</button>
+              <button type="button" class="chip" data-duration="45">45s</button>
+              <button type="button" class="chip" data-duration="60">60s</button>
+            </div>
+          </div>
+
+          <!-- Text & Placement -->
+          <div class="card setting-group">
+            <label for="overlayTextInput" class="setting-label">Main text / title</label>
+            <input type="text" id="overlayTextInput" class="text-input" maxlength="70" placeholder="Jaise: Summer Memories 2026">
+            <div class="chip-row" role="group" aria-label="Text placement">
+              <button type="button" class="chip" data-text-pos="top">Top</button>
+              <button type="button" class="chip is-selected" data-text-pos="center">Center</button>
+              <button type="button" class="chip" data-text-pos="bottom">Bottom</button>
+            </div>
+          </div>
+
+          <!-- Transitions -->
+          <div class="card setting-group">
+            <label for="transitionSelect" class="setting-label">Transitions &amp; Camera style</label>
+            <div class="two-selects">
+              <select id="transitionSelect" class="text-input">
+                <option value="Beat Cut">Beat Cut (Sync with rhythm)</option>
+                <option value="Smooth Fade">Smooth Fade</option>
+                <option value="Dynamic Slide">Dynamic Slide</option>
+                <option value="Zoom Whip">Zoom Whip</option>
+              </select>
+              <select id="cameraSelect" class="text-input">
+                <option value="Gentle Zoom In">Gentle Zoom In</option>
+                <option value="Pan Left-Right">Pan Left-Right</option>
+                <option value="Dynamic Push">Dynamic Push</option>
+                <option value="Static Clean">Static Clean</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Music & Mood -->
+          <div class="card setting-group">
+            <label for="musicSelect" class="setting-label">Music &amp; Mood (Copyright-safe)</label>
+            <select id="musicSelect" class="text-input">
+              <option value="Lo-Fi Chill">🎵 Lo-Fi Chill (Relaxed)</option>
+              <option value="Upbeat Pop">⚡ Upbeat Pop (Energetic)</option>
+              <option value="Cinematic Inspo">🎻 Cinematic Inspo (Emotional)</option>
+              <option value="Travel Acoustic">🎸 Travel Acoustic (Warm)</option>
+              <option value="No Music">🔇 No Music (Original Audio)</option>
+            </select>
+          </div>
+
+          <!-- Subtitles -->
+          <div class="card setting-group">
+            <div class="setting-row-between">
+              <label for="subtitlesToggle" class="setting-label">Subtitles</label>
+              <label class="switch-label">
+                <input type="checkbox" id="subtitlesToggle" checked>
+                <span>Enabled</span>
+              </label>
+            </div>
+            <input type="text" id="subtitlesTextInput" class="text-input" maxlength="100" placeholder="Subtitle line (auto-captions ke liye khali chhod sakte hain)">
+          </div>
+        </form>
+
+        <div class="step-actions">
+          <button type="button" class="btn btn-secondary" data-nav="prev">← Peechhe: Upload</button>
+          <button type="button" class="btn btn-primary" data-nav="next">Aage: Generate →</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: GENERATE -->
+      <section class="step-screen" data-step="3" aria-labelledby="generate-heading" hidden>
+        <div class="screen-head">
+          <h2 id="generate-heading" class="screen-title">AI Video Generate karein</h2>
+          <p class="screen-desc">
+            Settings check karein aur video process shuru karne ke liye button dabayein.
+          </p>
+        </div>
+
+        <div class="honest-demo-banner" id="generateDemoBanner">
+          <strong>Demo mode—abhi asli video generate nahi hota</strong>
+          <span>Jab tak real AI/FFmpeg backend connect nahi hota, yeh step aapke edit plan ka live interactive simulation taiyar karega (fake MP4 nahi banega).</span>
+        </div>
+
+        <div class="card">
+          <h3 class="panel-title">Edit Summary</h3>
+          <dl class="summary-list" id="generateSummaryList"></dl>
+        </div>
+
+        <!-- Generation Action & Live Progress -->
+        <div class="card generate-box">
+          <button type="button" class="btn btn-primary btn-lg full-width" id="btnGenerateAI">
+            ✨ AI se video banao
+          </button>
+
+          <div class="gen-progress-wrap" id="genProgressWrap" hidden>
+            <div class="progress-row">
+              <strong id="genStatusLabel">Taiyari ho rahi hai...</strong>
+              <span id="genPercentLabel">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="genProgressFill"></div>
+            </div>
+            <ol class="gen-stages" id="genStagesList">
+              <li data-stage="0">Reference style &amp; mood analyze ho raha hai</li>
+              <li data-stage="1">Clips order aur beat cuts set ho rahe hain</li>
+              <li data-stage="2">Transitions, text aur subtitles lag rahe hain</li>
+              <li data-stage="3">Preview taiyar ho raha hai</li>
+            </ol>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCancelGenerate">
+              Generation Cancel karein
+            </button>
+          </div>
+
+          <div class="error-banner" id="genErrorBox" role="alert" hidden></div>
+        </div>
+
+        <div class="step-actions">
+          <button type="button" class="btn btn-secondary" data-nav="prev">← Peechhe: Edit</button>
+          <button type="button" class="btn btn-secondary" data-nav="next" id="btnGoPreview">Preview dekhein →</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: PREVIEW -->
+      <section class="step-screen" data-step="4" aria-labelledby="preview-heading" hidden>
+        <div class="screen-head">
+          <div class="preview-title-row">
+            <h2 id="preview-heading" class="screen-title">Video Preview</h2>
+            <span class="demo-badge" id="previewModeBadge">Demo mode—abhi asli video generate nahi hota</span>
+          </div>
+          <p class="screen-desc" id="previewDesc">
+            Apne edit ko play/pause karein ya start se dekhein. Zaroorat ho toh settings badal kar dobara generate karein.
+          </p>
+        </div>
+
+        <div class="card stage-card">
+          <div class="stage-wrapper" id="stageWrapper" data-format="9:16">
+            <div class="stage-viewport" id="stageViewport">
+              <div class="stage-watermark" id="stageWatermark">Demo mode</div>
+
+              <!-- Real MP4 player (hidden unless live backend returns an MP4 URL) -->
+              <video id="realGeneratedVideo" controls playsinline hidden></video>
+
+              <!-- Simulated Edit Preview Stage (used in Demo mode) -->
+              <div class="stage-sim" id="stageSim">
+                <div class="stage-slide" id="stageSlide"></div>
+                <div class="stage-text-overlay" id="stageTextOverlay" data-pos="center" hidden></div>
+                <div class="stage-subtitle" id="stageSubtitle" hidden></div>
+                <div class="stage-hud">
+                  <span id="hudFormat">9:16</span>
+                  <span id="hudSceneInfo">Scene 1</span>
+                  <span id="hudMusic">🎵 Lo-Fi Chill</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls: Play/Pause + Start se dekhein + Scrubber -->
+          <div class="player-controls-bar" id="simControlsBar">
+            <div class="player-btns">
+              <button type="button" class="btn btn-primary btn-sm" id="btnTogglePlay">▶ Play</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRestartPreview">↺ Start se dekhein</button>
+            </div>
+            <div class="player-scrubber">
+              <input type="range" id="previewScrubber" min="0" max="100" value="0" aria-label="Preview timeline">
+              <span class="time-readout" id="timeReadout">00:00 / 00:15</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-actions three-actions">
+          <button type="button" class="btn btn-secondary" id="btnEditAgain">
+            ✎ Settings badal kar dobara generate karein
+          </button>
+          <button type="button" class="btn btn-primary" data-nav="next">
+            Aage: Download →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 5: DOWNLOAD -->
+      <section class="step-screen" data-step="5" aria-labelledby="download-heading" hidden>
+        <div class="screen-head">
+          <h2 id="download-heading" class="screen-title">Final Video Download</h2>
+          <p class="screen-desc">
+            Final video MP4 mein export karein ya settings mein wapas jaakar changes karein.
+          </p>
+        </div>
+
+        <div class="honest-demo-banner" id="downloadDemoBanner">
+          <strong>Demo mode—abhi asli video generate nahi hota</strong>
+          <span>Real AI video processing aur MP4 export ke liye Backend API connect karna zaroori hai. Hum fake MP4 download nahi dikhate.</span>
+        </div>
+
+        <div class="card download-card">
+          <h3 class="panel-title">Export Details</h3>
+          <dl class="summary-list" id="downloadSummaryList"></dl>
+
+          <div class="download-actions-stack">
+            <button type="button" class="btn btn-primary btn-lg full-width" id="btnDownloadVideo">
+              ⬇ Download video (MP4)
+            </button>
+
+            <div class="error-banner" id="downloadInfoBanner" role="status" hidden></div>
+
+            <div class="two-btn-row">
+              <button type="button" class="btn btn-secondary" id="btnExportSpec">
+                Export Edit JSON (Backend Payload)
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnBackToEdit">
+                Settings badal kar dobara generate karein
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <button type="button" class="btn btn-secondary" data-nav="prev">← Peechhe: Preview</button>
+          <button type="button" class="btn btn-secondary" id="btnConnectFromDownload">Backend API Connect karein</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>made by kajal</p>
+    </footer>
+  </div>
+
+  <!-- Backend Connection Settings Dialog -->
+  <dialog id="backendDialog" class="app-dialog" aria-labelledby="backendDialogTitle">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <h3 id="backendDialogTitle" class="dialog-title">AI Video Backend Connection</h3>
+        <button type="button" class="dialog-close" id="btnCloseBackendDialog" aria-label="Close">×</button>
+      </div>
+      <p class="dialog-text">
+        Real AI processing aur FFmpeg MP4 export ke liye apna backend URL daalein (jaise <code>http://localhost:3001</code>). Khali chhodne par app safe <strong>Demo mode</strong> mein chalega.
+      </p>
+      <label for="backendUrlInput" class="setting-label">Backend API Base URL</label>
+      <input type="url" id="backendUrlInput" class="text-input" placeholder="http://localhost:3001">
+      <div class="error-banner" id="backendStatusMsg" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="btnResetDemoMode">Demo Mode Use Karein</button>
+        <button type="button" class="btn btn-primary" id="btnSaveBackendUrl">Test &amp; Connect</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script defer src="src/state.js"></script>
+  <script defer src="src/aiService.js"></script>
+  <script defer src="src/app.js"></script>
+</body>
+</html>
